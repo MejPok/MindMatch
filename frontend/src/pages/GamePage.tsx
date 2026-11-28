@@ -4,6 +4,8 @@ import type { JoinedPlayer, SessionState } from '../types';
 
 function GamePage(props: GameProps){
   const [sessionState, setSessionState ] = useState< SessionState | null >(null);
+  const [playerAnswers, setPlayerAnswers ] = useState<PlayerAnswer[] | null>();
+  const [answeredRound, setAnsweredRound] = useState<number | null>(-1);
 
   async function startRound(
     sessionId: number,
@@ -22,7 +24,20 @@ function GamePage(props: GameProps){
       const message = await response.text();
       throw new Error(message || `Request failed (${response.status})`);
     }
-}
+  }
+
+ async function sendAnswer(){
+    try{
+      await submitAnswer(answerInput, props.player.sessionId, props.player.playerToken);
+      setAnswerInput("");
+      if (sessionState?.roundIndex !== undefined) {
+        setAnsweredRound(sessionState?.roundIndex);
+      }
+    } catch(e){
+      console.log(e);
+    }
+  }
+
 
   useEffect(() => {
     const interval = setInterval(async () => {
@@ -30,6 +45,15 @@ function GamePage(props: GameProps){
             const state = await fetchSessionState(props.player.sessionId, props.player.playerToken);
             setSessionState(state);
             console.log(state);
+
+            if (state.roundState === 2) {
+              const answers = await fetchAllAnswers(
+                props.player.sessionId,
+                props.player.playerToken
+              );
+              setPlayerAnswers(answers);
+            }
+
         } catch (error) {
             console.error(error);
         }
@@ -40,6 +64,8 @@ function GamePage(props: GameProps){
 
   const [answerInput, setAnswerInput] = useState("");
   const showingQuestion = sessionState?.roundState === 1;
+
+  
 
   return <div className="min-h-screen w-full flex items-center justify-center p-3 sm:p-6">
     <div className="w-full h-[90vh] sm:h-[85vh] max-w-5xl rounded-lg bg-mind-mint p-4 sm:p-6 md:p-10 border-4 border-mind-blue">
@@ -54,7 +80,7 @@ function GamePage(props: GameProps){
         </h2>
 
         <h2 className="text-2xl text-mind-blue">
-          Round: {sessionState?.roundIndex}/5
+          Round: {sessionState?.roundIndex !== undefined ? sessionState?.roundIndex + 1 : <></>}/5
         </h2>
 
       </div>
@@ -64,7 +90,7 @@ function GamePage(props: GameProps){
             ?
             <div>
               <h2 className='text-4xl mb-1'>
-                Question 1
+                {sessionState.roundQuestion}
               </h2>
 
               <input type='text' 
@@ -75,13 +101,22 @@ function GamePage(props: GameProps){
               >
               </input>
 
-              <button 
-              className='mr-10 ml-10 w-7/12 bg-mind-blue h-10 border-2 border-mind-sky
-              text-mind-cream mt-3'
+              {sessionState.roundIndex != answeredRound ?
+                <button 
+                className='mr-10 ml-10 w-7/12 bg-mind-blue h-10 border-2 border-mind-sky
+                text-mind-cream mt-3' 
+                onClick={ () => {
+                  sendAnswer();
+                }}
 
               >
                 Submit
               </button>
+
+              :
+              <h3>already answered</h3>
+              }
+              
 
               <h3>
                 {sessionState?.playersAnsweredQuestion} / {sessionState?.amountOfPlayers} Players answered
@@ -92,13 +127,24 @@ function GamePage(props: GameProps){
             <div className='flex flex-col'>
               {sessionState?.playerNames.map((name, index) => (
                 <div key={`${name}-${index}`} 
-                className="grid grid-cols-[3rem_1fr_3rem] items-center gap-2 rounded border border-mind-blue p-2 font-bold">
+                className="grid grid-cols-[3rem_1rem_1fr_3rem] items-center gap-2 rounded border border-mind-blue p-2 font-bold mb-3">
 
                   <div className="flex h-12 w-12 items-center justify-center rounded-full bg-mind-blue text-lg font-bold text-mind-cream">
                     {name?.charAt(0).toUpperCase()}
                   </div>
 
                   <span className="mt-1 text-2xl">{name}</span>
+
+                  <h2 className=''>
+                    {sessionState.roundState === 2 
+                    ? 
+                    <>
+                      {playerAnswers?.[index]?.submittedAnswer ?? ""}
+                    </>
+                    :
+                    <></>
+                    }
+                  </h2>
 
                   <h3 className='text-mind-blue text-center text-2xl'>
                     {sessionState.playerScores != null ? " " + sessionState.playerScores[index] : <></>}
@@ -155,4 +201,64 @@ export async function fetchSessionState(
 
     return data;
 }
+
+
+export async function submitAnswer(
+  answer: string,
+  sessionId: number,
+  playerToken: string
+): Promise<string> {
+  const params = new URLSearchParams({
+    sessionId: String(sessionId),
+    playerToken,
+  });
+
+  const body = new FormData();
+  body.append("submittedAnswer", answer);
+
+  const response = await fetch(
+  `${API_BASE}/api/session/answer?${params}`,
+  {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ submittedAnswer: answer }),
+  }
+);
+
+  if (!response.ok) {
+    throw new Error(await response.text());
+  }
+
+  return response.text();
+}
+
+
+type PlayerAnswer = {
+  id: number;
+  submittedAnswer: string;
+};
+
+export async function fetchAllAnswers(
+  sessionId: number,
+  playerToken: string
+): Promise<PlayerAnswer[]> {
+  const params = new URLSearchParams({
+    sessionId: String(sessionId),
+    playerToken,
+  });
+
+  const response = await fetch(
+    `${API_BASE}/api/session/answer?${params}`
+  );
+
+  if (!response.ok) {
+    throw new Error(
+      (await response.text()) || `Request failed (${response.status})`
+    );
+  }
+
+  return response.json() as Promise<PlayerAnswer[]>;
+}
+
+
 export default GamePage;

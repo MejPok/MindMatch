@@ -7,6 +7,7 @@ function CreateGamePage(props: CreateGameProps){
   const [error, setError] = useState("");
   const [createdQuestions, setCreatedQuestions] = useState(false);
   const [creatingQuestions, setCreatingQuestions] = useState(false);
+  
 
   const [questionsArray, setQuestionArray] = useState<string[]>([
     "",
@@ -16,6 +17,7 @@ function CreateGamePage(props: CreateGameProps){
     "",
   ]);
 
+ 
   async function handleCreatingJoining(){
     const pName = props.playerName.trim();
 
@@ -107,9 +109,10 @@ function CreateGamePage(props: CreateGameProps){
               key={index}
               value={question}
               onChange={(e) => {
-                  const updatedQuestions = [...questionsArray];
-                  updatedQuestions[index] = e.target.value;
-                  setQuestionArray(updatedQuestions);
+                const updatedQuestions = [...questionsArray];
+                updatedQuestions[index] = e.target.value;
+                setQuestionArray(updatedQuestions);
+                setCreatedQuestions(true);
               }}
           />
       ))}
@@ -121,9 +124,10 @@ function CreateGamePage(props: CreateGameProps){
 
     <button 
       onClick={() => {
+        if(creatingQuestions){
           handleCreatingJoining();
-          setCreatedQuestions(true);
-          setCreatingQuestions(true);
+        }
+        setCreatingQuestions(true);
       }}
       className="rounded bg-mind-blue px-6 py-3 text-mind-cream hover:bg-mind-sky"
     >
@@ -175,6 +179,4 @@ async function createRoom() : Promise<string> {
 
   return JSON.parse(body) as string;
 }
-
-
 export default CreateGamePage;
