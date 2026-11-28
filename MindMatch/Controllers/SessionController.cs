@@ -174,7 +174,10 @@ namespace MindMatch.Controllers
             }
 
 
+
+
             var currentRound = session.rounds[session.currentRoundIndex];
+
 
             sessionState.RoundIndex = session.currentRoundIndex;
             sessionState.RoundState = currentRound.state;
@@ -241,16 +244,19 @@ namespace MindMatch.Controllers
                 if (session.sessionOwnerToken == playerToken)
                 {
 
-                    if(session.currentRoundIndex >= session.rounds.Count)
+                    var currentRound = session.rounds[session.currentRoundIndex];
+
+                    if(session.currentRoundIndex >= session.rounds.Count - 1 && currentRound.state == RoundState.ShowingResults)
                     {
                         session.rounds[session.currentRoundIndex].state = RoundState.End;
                         await dbContext.SaveChangesAsync();
 
                         return Ok();
-                    } 
+                    }
 
                     
-                    var currentRound = session.rounds[session.currentRoundIndex];
+
+                    
 
                     if (currentRound.state == RoundState.NotStarted)
                     {

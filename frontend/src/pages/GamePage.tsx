@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { GameProps } from "../props/GameProps.ts";
-import type { JoinedPlayer, SessionState } from '../types';
+import type { JoinedPlayer, SessionState} from '../types';
 
 function GamePage(props: GameProps){
   const [sessionState, setSessionState ] = useState< SessionState | null >(null);
@@ -138,11 +138,16 @@ function GamePage(props: GameProps){
                   <h2 className=''>
                     {sessionState.roundState === 2 
                     ? 
-                    <>
-                      {playerAnswers?.[index]?.submittedAnswer ?? ""}
-                    </>
+                    playerAnswers?.find((answer) => 
+                      answer.playersThatAnsweredThis.some(
+                        (player) => player.playerName === name
+                      )
+                    )?.submittedAnswer ?? 
+                    <h2 className='text-red-500'>
+                      Didn't answer
+                    </h2>
                     :
-                    <></>
+                      ""
                     }
                   </h2>
 
@@ -157,7 +162,7 @@ function GamePage(props: GameProps){
           
       </div>
       <div className='flex justify-end'>
-        {props.player.isSessionOwner ?
+        {props.player.isSessionOwner && sessionState?.roundState !== 3 ?
           <button className='bg-mind-cream text-2xl rounded-2xl border-2 p-2 
           hover:bg-mind-sky hover:text-white'
             onClick={async () => {
@@ -236,6 +241,9 @@ export async function submitAnswer(
 type PlayerAnswer = {
   id: number;
   submittedAnswer: string;
+  playersThatAnsweredThis: {
+    playerName: string;
+  }[];
 };
 
 export async function fetchAllAnswers(
