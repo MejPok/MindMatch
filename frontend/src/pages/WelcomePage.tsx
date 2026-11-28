@@ -1,5 +1,4 @@
 import type { ControlPageProps } from "../props"
-import { useState } from 'react';
 function WelcomePage(props: ControlPageProps ){
   return <div className="flex flex-col gap-10">
     <h1 className="text-5xl font-bold text-center">

@@ -5,7 +5,6 @@ import type { JoinedPlayer } from '../types';
 function CreateGamePage(props: CreateGameProps){
   const [creatingRoom, creatingRoomSet] = useState(false);
   const [error, setError] = useState("");
-  const [createdQuestions, setCreatedQuestions] = useState(false);
   const [creatingQuestions, setCreatingQuestions] = useState(false);
   
 
@@ -112,7 +111,6 @@ function CreateGamePage(props: CreateGameProps){
                 const updatedQuestions = [...questionsArray];
                 updatedQuestions[index] = e.target.value;
                 setQuestionArray(updatedQuestions);
-                setCreatedQuestions(true);
               }}
           />
       ))}

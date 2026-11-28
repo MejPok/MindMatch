@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { GameProps } from "../props/GameProps.ts";
-import type { JoinedPlayer, SessionState} from '../types';
+import type { SessionState} from '../types';
 
 function GamePage(props: GameProps){
   const [sessionState, setSessionState ] = useState< SessionState | null >(null);

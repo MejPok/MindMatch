@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import type { JoinGameProps } from '../props';
 import type { JoinedPlayer } from '../types';
 
